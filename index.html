@@ -1,0 +1,1128 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#070b14" />
+  <title>Wallet Multisig · ERC-4337</title>
+
+  <style>
+    :root {
+      --bg: #070b14;
+      --bg-2: #0a1020;
+      --panel: rgba(15, 23, 42, .72);
+      --panel-strong: rgba(18, 28, 52, .92);
+      --line: rgba(148, 163, 184, .16);
+      --text: #eef4ff;
+      --muted: #9fb0ca;
+      --blue: #6ea8ff;
+      --cyan: #73e4ff;
+      --purple: #a78bfa;
+      --green: #5ee6a8;
+      --orange: #f7b267;
+      --shadow: 0 24px 70px rgba(0,0,0,.34);
+      --radius: 22px;
+    }
+
+    * { box-sizing: border-box; }
+
+    html {
+      scroll-behavior: smooth;
+    }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      background:
+        radial-gradient(circle at 15% 10%, rgba(79, 70, 229, .18), transparent 28rem),
+        radial-gradient(circle at 90% 15%, rgba(14, 165, 233, .14), transparent 30rem),
+        linear-gradient(180deg, var(--bg), var(--bg-2) 60%, #07101b);
+      color: var(--text);
+      line-height: 1.65;
+      overflow-x: hidden;
+    }
+
+    body::before {
+      content: "";
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      opacity: .23;
+      background-image:
+        linear-gradient(rgba(255,255,255,.025) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(255,255,255,.025) 1px, transparent 1px);
+      background-size: 32px 32px;
+      mask-image: linear-gradient(to bottom, black, transparent 88%);
+    }
+
+    a {
+      color: inherit;
+      text-decoration: none;
+    }
+
+    .shell {
+      width: min(1180px, calc(100% - 32px));
+      margin: 0 auto;
+    }
+
+    .nav {
+      position: sticky;
+      top: 14px;
+      z-index: 20;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      margin: 14px auto 0;
+      padding: 12px 14px 12px 18px;
+      border: 1px solid var(--line);
+      border-radius: 18px;
+      background: rgba(7, 11, 20, .7);
+      backdrop-filter: blur(18px);
+      box-shadow: 0 10px 30px rgba(0,0,0,.18);
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 11px;
+      font-weight: 800;
+      letter-spacing: -.02em;
+    }
+
+    .brand-mark {
+      width: 34px;
+      height: 34px;
+      display: grid;
+      place-items: center;
+      border-radius: 11px;
+      background: linear-gradient(135deg, var(--blue), var(--purple));
+      box-shadow: 0 8px 24px rgba(110, 168, 255, .25);
+      color: #07101b;
+      font-weight: 900;
+    }
+
+    .nav-links {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .nav-links a {
+      padding: 8px 11px;
+      color: var(--muted);
+      border-radius: 10px;
+      font-size: .9rem;
+      transition: .2s ease;
+    }
+
+    .nav-links a:hover {
+      background: rgba(255,255,255,.06);
+      color: white;
+      transform: translateY(-1px);
+    }
+
+    .hero {
+      display: grid;
+      grid-template-columns: 1.25fr .75fr;
+      gap: 26px;
+      padding: 88px 0 54px;
+      align-items: stretch;
+    }
+
+    .hero-main,
+    .hero-side,
+    .section-card {
+      position: relative;
+      overflow: hidden;
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      background: linear-gradient(180deg, rgba(20, 30, 54, .78), rgba(10, 16, 32, .78));
+      box-shadow: var(--shadow);
+      backdrop-filter: blur(18px);
+    }
+
+    .hero-main {
+      padding: 40px;
+    }
+
+    .hero-main::after {
+      content: "";
+      position: absolute;
+      width: 260px;
+      height: 260px;
+      right: -90px;
+      top: -90px;
+      border-radius: 50%;
+      background: radial-gradient(circle, rgba(115, 228, 255, .22), transparent 65%);
+      filter: blur(2px);
+    }
+
+    .eyebrow {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 7px 11px;
+      border: 1px solid rgba(110, 168, 255, .22);
+      border-radius: 999px;
+      background: rgba(110, 168, 255, .08);
+      color: #cfe0ff;
+      font-size: .82rem;
+      font-weight: 700;
+      letter-spacing: .04em;
+      text-transform: uppercase;
+    }
+
+    .dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--green);
+      box-shadow: 0 0 0 6px rgba(94, 230, 168, .09);
+    }
+
+    h1 {
+      margin: 20px 0 14px;
+      font-size: clamp(2.6rem, 6vw, 5.4rem);
+      line-height: .98;
+      letter-spacing: -.055em;
+      max-width: 780px;
+    }
+
+    .gradient-text {
+      background: linear-gradient(90deg, #ffffff 0%, #b9d6ff 42%, #8fe8ff 72%, #c8b5ff 100%);
+      -webkit-background-clip: text;
+      background-clip: text;
+      color: transparent;
+    }
+
+    .hero p {
+      color: var(--muted);
+      max-width: 700px;
+      font-size: 1.08rem;
+      margin: 0;
+    }
+
+    .hero-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+      margin-top: 26px;
+    }
+
+    .btn {
+      border: 0;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 9px;
+      padding: 12px 16px;
+      border-radius: 12px;
+      font: inherit;
+      font-weight: 750;
+      transition: .2s ease;
+    }
+
+    .btn-primary {
+      color: #06101a;
+      background: linear-gradient(135deg, var(--cyan), var(--blue));
+      box-shadow: 0 14px 28px rgba(110, 168, 255, .22);
+    }
+
+    .btn-secondary {
+      color: var(--text);
+      background: rgba(255,255,255,.06);
+      border: 1px solid var(--line);
+    }
+
+    .btn:hover {
+      transform: translateY(-2px);
+      filter: brightness(1.05);
+    }
+
+    .hero-side {
+      padding: 28px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      min-height: 360px;
+    }
+
+    .metric-label {
+      color: var(--muted);
+      text-transform: uppercase;
+      letter-spacing: .08em;
+      font-size: .76rem;
+      font-weight: 800;
+    }
+
+    .metric-big {
+      font-size: clamp(3rem, 6vw, 5rem);
+      font-weight: 900;
+      letter-spacing: -.06em;
+      margin: 6px 0 0;
+    }
+
+    .signer-dots {
+      display: flex;
+      gap: 10px;
+      margin: 16px 0 24px;
+    }
+
+    .signer-dots span {
+      width: 48px;
+      height: 48px;
+      display: grid;
+      place-items: center;
+      border-radius: 15px;
+      background: linear-gradient(135deg, rgba(94,230,168,.16), rgba(110,168,255,.14));
+      border: 1px solid rgba(94,230,168,.25);
+      color: #caffdf;
+      font-weight: 850;
+    }
+
+    .mini-note {
+      padding: 14px 15px;
+      border-radius: 14px;
+      background: rgba(255,255,255,.04);
+      border: 1px solid var(--line);
+      color: var(--muted);
+      font-size: .93rem;
+    }
+
+    main {
+      padding-bottom: 70px;
+    }
+
+    .section-card {
+      padding: 30px;
+      margin: 0 0 24px;
+    }
+
+    .section-head {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 18px;
+      margin-bottom: 22px;
+    }
+
+    .section-head h2 {
+      margin: 4px 0 0;
+      font-size: clamp(1.5rem, 3vw, 2.2rem);
+      letter-spacing: -.035em;
+    }
+
+    .section-index {
+      min-width: 42px;
+      height: 42px;
+      display: grid;
+      place-items: center;
+      border-radius: 13px;
+      background: rgba(255,255,255,.05);
+      border: 1px solid var(--line);
+      color: var(--muted);
+      font-weight: 800;
+    }
+
+    .wallet-box {
+      display: grid;
+      grid-template-columns: 1fr auto;
+      gap: 14px;
+      align-items: center;
+      padding: 16px 17px;
+      border-radius: 16px;
+      border: 1px solid rgba(110,168,255,.24);
+      background: linear-gradient(135deg, rgba(110,168,255,.09), rgba(167,139,250,.08));
+    }
+
+    .wallet-address {
+      font-family: "SFMono-Regular", Consolas, monospace;
+      overflow-wrap: anywhere;
+      color: #dce9ff;
+      font-size: .98rem;
+    }
+
+    .copy-btn {
+      white-space: nowrap;
+      padding: 9px 12px;
+      border-radius: 10px;
+      border: 1px solid var(--line);
+      color: var(--text);
+      background: rgba(255,255,255,.06);
+      cursor: pointer;
+      font-weight: 700;
+    }
+
+    .copy-btn:hover {
+      background: rgba(255,255,255,.1);
+    }
+
+    .meta-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 14px;
+      margin-top: 16px;
+    }
+
+    .meta-card {
+      padding: 16px;
+      border-radius: 15px;
+      background: rgba(255,255,255,.035);
+      border: 1px solid var(--line);
+    }
+
+    .meta-card strong {
+      display: block;
+      font-size: 1.08rem;
+      margin-top: 4px;
+    }
+
+    .meta-card span {
+      color: var(--muted);
+      font-size: .82rem;
+      text-transform: uppercase;
+      letter-spacing: .06em;
+    }
+
+    .members {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 14px;
+    }
+
+    .member-card {
+      display: flex;
+      align-items: center;
+      gap: 13px;
+      min-height: 104px;
+      padding: 17px;
+      border-radius: 17px;
+      border: 1px solid var(--line);
+      background: rgba(255,255,255,.035);
+      transition: .2s ease;
+    }
+
+    .member-card:hover {
+      transform: translateY(-3px);
+      border-color: rgba(110,168,255,.28);
+      background: rgba(255,255,255,.055);
+    }
+
+    .avatar {
+      width: 46px;
+      height: 46px;
+      min-width: 46px;
+      display: grid;
+      place-items: center;
+      border-radius: 14px;
+      background: linear-gradient(135deg, rgba(110,168,255,.22), rgba(167,139,250,.22));
+      color: #e9f2ff;
+      font-weight: 900;
+    }
+
+    .member-card h3 {
+      margin: 0;
+      font-size: 1rem;
+    }
+
+    .member-card p {
+      margin: 2px 0 0;
+      color: var(--muted);
+      font-size: .9rem;
+    }
+
+    .member-status {
+      margin-left: auto;
+      padding: 6px 9px;
+      border-radius: 999px;
+      background: rgba(94,230,168,.08);
+      border: 1px solid rgba(94,230,168,.18);
+      color: #adffd4;
+      font-size: .76rem;
+      font-weight: 800;
+    }
+
+    .safe-banner {
+      display: grid;
+      grid-template-columns: 56px 1fr auto;
+      gap: 16px;
+      align-items: center;
+      margin-top: 18px;
+      padding: 18px;
+      border-radius: 17px;
+      border: 1px solid rgba(94,230,168,.2);
+      background: linear-gradient(135deg, rgba(94,230,168,.07), rgba(20,30,54,.55));
+    }
+
+    .safe-icon {
+      width: 56px;
+      height: 56px;
+      display: grid;
+      place-items: center;
+      border-radius: 17px;
+      background: rgba(94,230,168,.1);
+      border: 1px solid rgba(94,230,168,.22);
+      color: var(--green);
+      font-size: 1.35rem;
+      font-weight: 900;
+    }
+
+    .safe-banner h3 {
+      margin: 0;
+      font-size: 1.05rem;
+    }
+
+    .safe-banner p {
+      margin: 3px 0 0;
+      color: var(--muted);
+      font-size: .92rem;
+    }
+
+    .safe-link {
+      padding: 10px 13px;
+      border-radius: 11px;
+      background: rgba(94,230,168,.1);
+      color: #caffdf;
+      border: 1px solid rgba(94,230,168,.2);
+      font-weight: 800;
+      transition: .2s ease;
+    }
+
+    .safe-link:hover {
+      transform: translateY(-2px);
+      background: rgba(94,230,168,.15);
+    }
+
+    .code-wrap {
+      border-radius: 18px;
+      overflow: hidden;
+      border: 1px solid var(--line);
+      background: #050914;
+    }
+
+    .code-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 11px 14px;
+      background: rgba(255,255,255,.045);
+      border-bottom: 1px solid var(--line);
+    }
+
+    .code-title {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      color: var(--muted);
+      font-size: .86rem;
+      font-weight: 700;
+    }
+
+    .traffic {
+      display: inline-flex;
+      gap: 6px;
+    }
+
+    .traffic span {
+      width: 9px;
+      height: 9px;
+      border-radius: 50%;
+      background: rgba(255,255,255,.2);
+    }
+
+    pre {
+      margin: 0;
+      padding: 22px;
+      overflow-x: auto;
+      color: #d8e7ff;
+      font: 14px/1.7 "SFMono-Regular", Consolas, "Liberation Mono", monospace;
+      tab-size: 2;
+    }
+
+    .note {
+      margin: 0 0 18px;
+      padding: 16px 17px;
+      border-radius: 15px;
+      border: 1px solid rgba(247,178,103,.2);
+      background: rgba(247,178,103,.07);
+      color: #ffd7ae;
+    }
+
+    .note strong {
+      color: #ffe6cb;
+    }
+
+    .feature-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 14px;
+      margin-top: 18px;
+    }
+
+    .feature {
+      padding: 18px;
+      border-radius: 17px;
+      border: 1px solid var(--line);
+      background: rgba(255,255,255,.035);
+    }
+
+    .feature b {
+      display: block;
+      margin-bottom: 5px;
+      font-size: 1rem;
+    }
+
+    .feature p {
+      margin: 0;
+      color: var(--muted);
+      font-size: .93rem;
+    }
+
+    .flow {
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      gap: 10px;
+      margin-top: 20px;
+    }
+
+    .flow-step {
+      position: relative;
+      min-height: 120px;
+      padding: 16px;
+      border-radius: 16px;
+      border: 1px solid var(--line);
+      background: rgba(255,255,255,.035);
+    }
+
+    .flow-step::after {
+      content: "→";
+      position: absolute;
+      right: -12px;
+      top: 46%;
+      color: rgba(255,255,255,.28);
+      font-weight: 900;
+    }
+
+    .flow-step:last-child::after {
+      display: none;
+    }
+
+    .flow-step small {
+      color: var(--blue);
+      font-weight: 800;
+    }
+
+    .flow-step strong {
+      display: block;
+      margin-top: 8px;
+      font-size: .95rem;
+    }
+
+    .venture-list {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 12px;
+      margin-top: 16px;
+    }
+
+    .venture-item {
+      display: flex;
+      gap: 12px;
+      align-items: flex-start;
+      padding: 16px;
+      border-radius: 16px;
+      border: 1px solid var(--line);
+      background: rgba(255,255,255,.035);
+    }
+
+    .check {
+      width: 25px;
+      height: 25px;
+      min-width: 25px;
+      display: grid;
+      place-items: center;
+      border-radius: 8px;
+      background: rgba(94,230,168,.11);
+      color: var(--green);
+      border: 1px solid rgba(94,230,168,.2);
+      font-weight: 900;
+    }
+
+    .venture-item p {
+      margin: 0;
+      color: #dfe9f8;
+    }
+
+    .muted {
+      color: var(--muted);
+    }
+
+    .reveal {
+      opacity: 0;
+      transform: translateY(14px);
+      transition: opacity .55s ease, transform .55s ease;
+    }
+
+    .reveal.visible {
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    .toast {
+      position: fixed;
+      right: 20px;
+      bottom: 20px;
+      z-index: 50;
+      padding: 12px 15px;
+      border-radius: 12px;
+      background: #eef4ff;
+      color: #09111d;
+      font-weight: 800;
+      box-shadow: 0 18px 50px rgba(0,0,0,.3);
+      opacity: 0;
+      transform: translateY(14px);
+      pointer-events: none;
+      transition: .22s ease;
+    }
+
+    .toast.show {
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    @media (max-width: 900px) {
+      .hero {
+        grid-template-columns: 1fr;
+        padding-top: 62px;
+      }
+
+      .members,
+      .meta-grid,
+      .feature-grid,
+      .venture-list {
+        grid-template-columns: 1fr;
+      }
+
+      .flow {
+        grid-template-columns: 1fr;
+      }
+
+      .flow-step::after {
+        content: "↓";
+        right: 50%;
+        top: auto;
+        bottom: -18px;
+      }
+
+      .safe-banner {
+        grid-template-columns: 52px 1fr;
+      }
+
+      .safe-link {
+        grid-column: 1 / -1;
+        text-align: center;
+      }
+
+      .nav-links {
+        display: none;
+      }
+    }
+
+    @media (max-width: 620px) {
+      .shell {
+        width: min(100% - 20px, 1180px);
+      }
+
+      .hero-main,
+      .hero-side,
+      .section-card {
+        border-radius: 18px;
+      }
+
+      .hero-main {
+        padding: 26px;
+      }
+
+      .section-card {
+        padding: 22px;
+      }
+
+      .wallet-box {
+        grid-template-columns: 1fr;
+      }
+
+      .copy-btn {
+        width: 100%;
+      }
+    }
+  </style>
+</head>
+
+<body>
+  <div class="shell">
+    <nav class="nav">
+      <a href="#inicio" class="brand">
+        <span class="brand-mark">3/3</span>
+        <span>Multisig · ERC-4337</span>
+      </a>
+
+      <div class="nav-links">
+        <a href="#wallet">Wallet</a>
+        <a href="#equipo">Equipo</a>
+        <a href="#psbt">PSBT</a>
+        <a href="#erc4337">ERC-4337</a>
+        <a href="#ventures">Ventures</a>
+      </div>
+    </nav>
+
+    <header class="hero" id="inicio">
+      <section class="hero-main reveal">
+        <span class="eyebrow"><span class="dot"></span> Wallet multisig configurada</span>
+
+        <h1 class="gradient-text">Seguridad compartida para operar en Web3.</h1>
+
+        <p>
+          Configuración multisig 3/3, integrantes del equipo, ejemplo de PSBT y una propuesta
+          práctica para incorporar Account Abstraction con ERC-4337 en futuros ventures.
+        </p>
+
+        <div class="hero-actions">
+          <a class="btn btn-primary" href="#wallet">Ver configuración</a>
+          <a class="btn btn-secondary" href="https://app.safe.global/" target="_blank" rel="noopener noreferrer">
+            Abrir Safe
+          </a>
+        </div>
+      </section>
+
+      <aside class="hero-side reveal">
+        <div>
+          <div class="metric-label">Threshold requerido</div>
+          <div class="metric-big">3 / 3</div>
+
+          <div class="signer-dots">
+            <span>JD</span>
+            <span>JT</span>
+            <span>GR</span>
+          </div>
+        </div>
+
+        <div class="mini-note">
+          Cada operación relevante requiere la aprobación de los tres firmantes.
+          El objetivo es eliminar el control unilateral sobre los fondos.
+        </div>
+      </aside>
+    </header>
+
+    <main>
+      <section class="section-card reveal" id="wallet">
+        <div class="section-head">
+          <div>
+            <div class="metric-label">Configuración principal</div>
+            <h2>Wallet multisig</h2>
+          </div>
+          <div class="section-index">01</div>
+        </div>
+
+        <div class="wallet-box">
+          <div class="wallet-address" id="walletAddress">0x815215646A4EEe659FB5fffA85758B349bC9c177</div>
+          <button class="copy-btn" onclick="copyText('walletAddress', 'Dirección copiada')">Copiar dirección</button>
+        </div>
+
+        <div class="meta-grid">
+          <div class="meta-card">
+            <span>Threshold</span>
+            <strong>3 de 3 firmas</strong>
+          </div>
+          <div class="meta-card">
+            <span>Firmantes</span>
+            <strong>3 integrantes</strong>
+          </div>
+          <div class="meta-card">
+            <span>Ecosistema</span>
+            <strong>Ethereum / EVM</strong>
+          </div>
+        </div>
+
+        <div class="safe-banner">
+          <div class="safe-icon">S</div>
+          <div>
+            <h3>Implementación realizada con Safe</h3>
+            <p>
+              Para crear y administrar la wallet multisig se utilizó
+              <strong>Safe</strong>, mediante su aplicación web.
+            </p>
+          </div>
+          <a class="safe-link" href="https://app.safe.global/" target="_blank" rel="noopener noreferrer">
+            app.safe.global ↗
+          </a>
+        </div>
+      </section>
+
+      <section class="section-card reveal" id="equipo">
+        <div class="section-head">
+          <div>
+            <div class="metric-label">Firmantes autorizados</div>
+            <h2>Integrantes del equipo</h2>
+          </div>
+          <div class="section-index">02</div>
+        </div>
+
+        <div class="members">
+          
+    <article class="member-card reveal">
+      <div class="avatar">JD</div>
+      <div>
+        <h3>Juan Diego Letona</h3>
+        <p>Carnet 20230285</p>
+      </div>
+      <span class="member-status">Firmante</span>
+    </article>
+    
+
+    <article class="member-card reveal">
+      <div class="avatar">JT</div>
+      <div>
+        <h3>Jose Tanchez</h3>
+        <p>Carnet 20230005</p>
+      </div>
+      <span class="member-status">Firmante</span>
+    </article>
+    
+
+    <article class="member-card reveal">
+      <div class="avatar">GR</div>
+      <div>
+        <h3>Gian Paolo Robelo</h3>
+        <p>Carnet 20230117</p>
+      </div>
+      <span class="member-status">Firmante</span>
+    </article>
+    
+        </div>
+      </section>
+
+      <section class="section-card reveal" id="psbt">
+        <div class="section-head">
+          <div>
+            <div class="metric-label">Bitcoin</div>
+            <h2>Script para generar una PSBT</h2>
+          </div>
+          <div class="section-index">03</div>
+        </div>
+
+        <div class="note">
+          <strong>Aclaración técnica:</strong> PSBT (Partially Signed Bitcoin Transaction) pertenece
+          al ecosistema Bitcoin. La wallet multisig entregada tiene formato Ethereum
+          (<code>0x...</code>), por lo que este script representa el flujo solicitado para Bitcoin
+          y no opera directamente sobre la dirección multisig de Safe.
+        </div>
+
+        <p class="muted">
+          Una PSBT permite construir una transacción y compartirla entre diferentes firmantes
+          para que cada uno agregue su firma antes de finalizarla y transmitirla a la red.
+        </p>
+
+        <div class="code-wrap">
+          <div class="code-top">
+            <div class="code-title">
+              <span class="traffic"><span></span><span></span><span></span></span>
+              <span>generate-psbt.js</span>
+            </div>
+            <button class="copy-btn" onclick="copyText('psbtCode', 'Código copiado')">Copiar código</button>
+          </div>
+          <pre><code id="psbtCode">// Ejemplo educativo con bitcoinjs-lib
+// npm install bitcoinjs-lib
+
+const bitcoin = require(&#x27;bitcoinjs-lib&#x27;);
+const network = bitcoin.networks.testnet;
+
+const psbt = new bitcoin.Psbt({ network });
+
+psbt.addInput({
+  hash: &#x27;TXID_ANTERIOR&#x27;,
+  index: 0,
+  witnessUtxo: {
+    script: Buffer.from(&#x27;SCRIPT_PUBKEY_HEX&#x27;, &#x27;hex&#x27;),
+    value: 100000
+  }
+});
+
+psbt.addOutput({
+  address: &#x27;DIRECCION_BITCOIN_TESTNET_DESTINO&#x27;,
+  value: 90000
+});
+
+console.log(psbt.toBase64());</code></pre>
+        </div>
+
+        <div class="flow">
+          <div class="flow-step">
+            <small>01</small>
+            <strong>Construir la PSBT</strong>
+          </div>
+          <div class="flow-step">
+            <small>02</small>
+            <strong>Compartir con los firmantes</strong>
+          </div>
+          <div class="flow-step">
+            <small>03</small>
+            <strong>Agregar las 3 firmas</strong>
+          </div>
+          <div class="flow-step">
+            <small>04</small>
+            <strong>Finalizar la transacción</strong>
+          </div>
+          <div class="flow-step">
+            <small>05</small>
+            <strong>Transmitir a la red</strong>
+          </div>
+        </div>
+      </section>
+
+      <section class="section-card reveal" id="erc4337">
+        <div class="section-head">
+          <div>
+            <div class="metric-label">Account Abstraction</div>
+            <h2>Resumen de ERC-4337</h2>
+          </div>
+          <div class="section-index">04</div>
+        </div>
+
+        <p>
+          ERC-4337 introduce <strong>Account Abstraction</strong> mediante smart contract wallets.
+          En lugar de depender únicamente de una cuenta tradicional controlada por una sola llave
+          privada, permite definir reglas programables para autorizar y ejecutar operaciones.
+        </p>
+
+        <div class="feature-grid">
+          <div class="feature">
+            <b>Multisig programable</b>
+            <p>Permite exigir varias aprobaciones antes de ejecutar movimientos sensibles.</p>
+          </div>
+          <div class="feature">
+            <b>Recuperación de cuenta</b>
+            <p>La lógica de recuperación puede definirse dentro de la propia smart account.</p>
+          </div>
+          <div class="feature">
+            <b>Paymasters</b>
+            <p>Un tercero puede patrocinar el gas para reducir fricción durante el onboarding.</p>
+          </div>
+          <div class="feature">
+            <b>Reglas y permisos</b>
+            <p>Se pueden incorporar límites, condiciones y permisos según el contexto de uso.</p>
+          </div>
+        </div>
+
+        <div class="flow">
+          <div class="flow-step">
+            <small>01</small>
+            <strong>UserOperation</strong>
+          </div>
+          <div class="flow-step">
+            <small>02</small>
+            <strong>Bundler</strong>
+          </div>
+          <div class="flow-step">
+            <small>03</small>
+            <strong>EntryPoint</strong>
+          </div>
+          <div class="flow-step">
+            <small>04</small>
+            <strong>Validación</strong>
+          </div>
+          <div class="flow-step">
+            <small>05</small>
+            <strong>Ejecución</strong>
+          </div>
+        </div>
+      </section>
+
+      <section class="section-card reveal" id="ventures">
+        <div class="section-head">
+          <div>
+            <div class="metric-label">Aplicación práctica</div>
+            <h2>¿Cómo lo usaríamos en nuestros ventures?</h2>
+          </div>
+          <div class="section-index">05</div>
+        </div>
+
+        <p>
+          Utilizaríamos una smart contract wallet con un esquema de aprobación 3/3 para que
+          cualquier movimiento importante de fondos requiera el consenso de Juan Diego Letona,
+          Jose Tanchez y Gian Paolo Robelo.
+        </p>
+
+        <div class="venture-list">
+          <div class="venture-item">
+            <span class="check">✓</span>
+            <p>Administrar la tesorería del venture de forma compartida y trazable.</p>
+          </div>
+          <div class="venture-item">
+            <span class="check">✓</span>
+            <p>Evitar que una sola persona pueda mover fondos de manera unilateral.</p>
+          </div>
+          <div class="venture-item">
+            <span class="check">✓</span>
+            <p>Aprobar pagos a proveedores, inversiones o gastos importantes mediante consenso.</p>
+          </div>
+          <div class="venture-item">
+            <span class="check">✓</span>
+            <p>Definir límites diarios y políticas diferentes según el tipo de transacción.</p>
+          </div>
+          <div class="venture-item">
+            <span class="check">✓</span>
+            <p>Patrocinar gas para usuarios y mejorar la experiencia de onboarding Web3.</p>
+          </div>
+          <div class="venture-item">
+            <span class="check">✓</span>
+            <p>Incorporar recuperación y permisos programables sin depender de una única seed phrase.</p>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <div class="toast" id="toast">Copiado</div>
+
+  <script>
+    function copyText(id, message) {
+      const el = document.getElementById(id);
+      const text = el.innerText;
+
+      navigator.clipboard.writeText(text).then(() => {
+        showToast(message);
+      }).catch(() => {
+        const area = document.createElement('textarea');
+        area.value = text;
+        document.body.appendChild(area);
+        area.select();
+        document.execCommand('copy');
+        area.remove();
+        showToast(message);
+      });
+    }
+
+    function showToast(message) {
+      const toast = document.getElementById('toast');
+      toast.textContent = message;
+      toast.classList.add('show');
+      clearTimeout(window.toastTimer);
+      window.toastTimer = setTimeout(() => toast.classList.remove('show'), 1800);
+    }
+
+    const observer = new IntersectionObserver((entries) => {
+      entries.forEach(entry => {
+        if (entry.isIntersecting) {
+          entry.target.classList.add('visible');
+          observer.unobserve(entry.target);
+        }
+      });
+    }, { threshold: 0.12 });
+
+    document.querySelectorAll('.reveal').forEach(el => observer.observe(el));
+  </script>
+</body>
+</html>
